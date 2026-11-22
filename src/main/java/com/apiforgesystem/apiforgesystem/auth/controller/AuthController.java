@@ -1,5 +1,7 @@
 package com.apiforgesystem.apiforgesystem.auth.controller;
 
+import com.apiforgesystem.apiforgesystem.auth.dto.LoginRequest;
+import com.apiforgesystem.apiforgesystem.auth.dto.LoginResponse;
 import com.apiforgesystem.apiforgesystem.auth.service.AuthService;
 import com.apiforgesystem.apiforgesystem.user.dto.RegisterRequest;
 import com.apiforgesystem.apiforgesystem.user.dto.UserResponse;
@@ -23,6 +25,16 @@ public class AuthController {
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request){
         UserResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
+
     }
+
+    @PostMapping("login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request){
+        return ResponseEntity.ok(authService.login(request));
+
+    }
+
+
 
 }
