@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -77,10 +78,22 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "You do not have permission to do this", null);
     }
 
+    @ExceptionHandler(InvalidSlugException.class)
+    public ResponseEntity<ErrorResponse> handleinvalidSlug(EmailAlreadyExistsException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(SlugAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleSlugAlreadyExist(EmailAlreadyExistsException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+    }
+
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message,
                                                 Map<String, String> fieldErrors) {
         ErrorResponse body = new ErrorResponse(
                 LocalDateTime.now(), status.value(), status.getReasonPhrase(), message, fieldErrors);
         return ResponseEntity.status(status).body(body);
     }
+
+
 }

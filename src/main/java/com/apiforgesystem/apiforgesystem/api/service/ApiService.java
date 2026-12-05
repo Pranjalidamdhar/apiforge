@@ -1,0 +1,65 @@
+package com.apiforgesystem.apiforgesystem.api.service;
+
+
+import com.apiforgesystem.apiforgesystem.common.exception.InvalidSlugException;
+import com.apiforgesystem.apiforgesystem.common.exception.SlugAlreadyExistsException;
+import com.apiforgesystem.apiforgesystem.api.dto.ApiResponse;
+import com.apiforgesystem.apiforgesystem.api.dto.CreateApiRequest;
+import com.apiforgesystem.apiforgesystem.api.entity.Api;
+import com.apiforgesystem.apiforgesystem.api.entity.ApiStatus;
+import com.apiforgesystem.apiforgesystem.api.repository.ApiRepository;
+import com.apiforgesystem.apiforgesystem.user.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class ApiService {
+
+    private final ApiRepository apiRepository;
+    private static final Set<String> RESERVED_SLUGS = Set.of("admin", "api", "auth", "gateway");
+
+
+    @Transactional
+    public ApiResponse createApi(CreateApiRequest request, User owner) {
+        String slug = (request.getSlug() == null || request.getSlug().isBlank())
+                ? generateSlug(request.getName())
+                : request.getSlug().trim().toLowerCase();
+
+        if (slug.length() < 3) {
+            throw new InvalidSlugException("Slug must be at least 3 characters. Please provide one.");
+        }
+        if (RESERVED_SLUGS.contains(slug)) {
+            throw new InvalidSlugException("This slug is reserved");
+        }
+        if (apiRepository.existsBySlug(slug)) {
+            throw new SlugAlreadyExistsException("Slug already taken, please choose another");
+        }
+
+        Api api = new Api();
+        api.setOwner(owner);
+        api.setName(request.getName().trim());
+        api.setSlug(slug);
+        api.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
+        api.setBaseUrl(request.getBaseUrl().trim());
+        api.setRateLimitPerMinute(request.getRateLimitPerMinute());
+        api.setStatus(ApiStatus.ACTIVE);
+
+        Api saved = apiRepository.save(api);
+
+        return new ApiResponse(saved.getId(), saved.getName(), saved.getSlug(),
+                saved.getDescription(), saved.getBaseUrl(), saved.getRateLimitPerMinute(),
+                saved.getStatus(), saved.getCreatedAt(), owner.getUsername());
+    }
+
+    private String generateSlug(String name) {
+        return name.trim().toLowerCase()
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+    }
+
+
+}
