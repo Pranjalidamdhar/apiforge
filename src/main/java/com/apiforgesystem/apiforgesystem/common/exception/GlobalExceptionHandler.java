@@ -79,12 +79,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(InvalidSlugException.class)
-    public ResponseEntity<ErrorResponse> handleinvalidSlug(EmailAlreadyExistsException ex) {
+    public ResponseEntity<ErrorResponse> handleinvalidSlug(InvalidSlugException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
     @ExceptionHandler(SlugAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleSlugAlreadyExist(EmailAlreadyExistsException ex) {
+    public ResponseEntity<ErrorResponse> handleSlugAlreadyExist(SlugAlreadyExistsException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
@@ -100,6 +100,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(EndpointAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleEndpointAlreadyExists(EndpointAlreadyExistsException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> handleinvalidRequest(InvalidRequestException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 

@@ -1,6 +1,7 @@
 package com.apiforgesystem.apiforgesystem.api.service;
 
 
+import com.apiforgesystem.apiforgesystem.common.exception.InvalidRequestException;
 import com.apiforgesystem.apiforgesystem.common.exception.InvalidSlugException;
 import com.apiforgesystem.apiforgesystem.common.exception.SlugAlreadyExistsException;
 import com.apiforgesystem.apiforgesystem.api.dto.ApiResponse;
@@ -10,6 +11,8 @@ import com.apiforgesystem.apiforgesystem.api.entity.ApiStatus;
 import com.apiforgesystem.apiforgesystem.api.repository.ApiRepository;
 import com.apiforgesystem.apiforgesystem.user.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +24,8 @@ public class ApiService {
 
     private final ApiRepository apiRepository;
     private static final Set<String> RESERVED_SLUGS = Set.of("admin", "api", "auth", "gateway");
+
+    private static final Set<String> SORTABLE = Set.of("name", "createdAt");
 
 
     @Transactional
@@ -62,4 +67,24 @@ public class ApiService {
     }
 
 
+    @Transactional(readOnly = true)
+    public Page<ApiResponse> listActiveApis(Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE.contains(order.getProperty())) {
+                throw new InvalidRequestException("Cannot sort by: " + order.getProperty());
+            }
+        });
+        return apiRepository.findByStatusWithOwner(ApiStatus.ACTIVE, pageable).map(this::toResponse);
+    }
+
+
+    private ApiResponse toResponse(Api api) {
+        return new ApiResponse(api.getId(), api.getName(), api.getSlug(),
+                api.getDescription(), api.getBaseUrl(), api.getRateLimitPerMinute(),
+                api.getStatus(), api.getCreatedAt(), api.getOwner().getUsername());
+    }
+
+
 }
+
+

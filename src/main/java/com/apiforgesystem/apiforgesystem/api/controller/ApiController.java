@@ -7,6 +7,8 @@ import com.apiforgesystem.apiforgesystem.api.dto.CreateApiRequest;
 import com.apiforgesystem.apiforgesystem.api.service.ApiService;
 import com.apiforgesystem.apiforgesystem.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,6 +35,13 @@ public class ApiController {
                 .status(HttpStatus.CREATED)
                 .body(response);
     }
+
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<ApiResponse>> listApis(Pageable pageable) {
+        return ResponseEntity.ok(apiService.listActiveApis(pageable));
+    }
+
 
 
 }
