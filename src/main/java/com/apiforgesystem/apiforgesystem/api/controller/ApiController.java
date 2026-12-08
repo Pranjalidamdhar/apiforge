@@ -2,7 +2,9 @@ package com.apiforgesystem.apiforgesystem.api.controller;
 
 
 
+import com.apiforgesystem.apiforgesystem.api.dto.ApiDetailResponse;
 import com.apiforgesystem.apiforgesystem.api.dto.ApiResponse;
+import com.apiforgesystem.apiforgesystem.api.dto.ApiSummaryResponse;
 import com.apiforgesystem.apiforgesystem.api.dto.CreateApiRequest;
 import com.apiforgesystem.apiforgesystem.api.service.ApiService;
 import com.apiforgesystem.apiforgesystem.security.CustomUserDetails;
@@ -38,10 +40,17 @@ public class ApiController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Page<ApiResponse>> listApis(Pageable pageable) {
+    public ResponseEntity<Page<ApiSummaryResponse>> listApis(Pageable pageable) {
         return ResponseEntity.ok(apiService.listActiveApis(pageable));
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiDetailResponse> getApi(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails principal){
+        return ResponseEntity.ok(apiService.getApiDetail(id,principal.getUser()));
+    }
 
 
 }

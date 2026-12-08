@@ -1,8 +1,13 @@
 package com.apiforgesystem.apiforgesystem.api.service;
 
 
+import com.apiforgesystem.apiforgesystem.api.dto.ApiDetailResponse;
+import com.apiforgesystem.apiforgesystem.api.dto.ApiSummaryResponse;
+import com.apiforgesystem.apiforgesystem.apiendpoint.dto.EndpointResponse;
+import com.apiforgesystem.apiforgesystem.apiendpoint.repository.ApiEndpointRepository;
 import com.apiforgesystem.apiforgesystem.common.exception.InvalidRequestException;
 import com.apiforgesystem.apiforgesystem.common.exception.InvalidSlugException;
+import com.apiforgesystem.apiforgesystem.common.exception.ResourceNotFoundException;
 import com.apiforgesystem.apiforgesystem.common.exception.SlugAlreadyExistsException;
 import com.apiforgesystem.apiforgesystem.api.dto.ApiResponse;
 import com.apiforgesystem.apiforgesystem.api.dto.CreateApiRequest;
@@ -16,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -26,6 +32,8 @@ public class ApiService {
     private static final Set<String> RESERVED_SLUGS = Set.of("admin", "api", "auth", "gateway");
 
     private static final Set<String> SORTABLE = Set.of("name", "createdAt");
+
+    private final ApiEndpointRepository apiEndpointRepository;
 
 
     @Transactional
@@ -68,13 +76,14 @@ public class ApiService {
 
 
     @Transactional(readOnly = true)
-    public Page<ApiResponse> listActiveApis(Pageable pageable) {
+    public Page<ApiSummaryResponse> listActiveApis(Pageable pageable) {
         pageable.getSort().forEach(order -> {
             if (!SORTABLE.contains(order.getProperty())) {
                 throw new InvalidRequestException("Cannot sort by: " + order.getProperty());
             }
         });
-        return apiRepository.findByStatusWithOwner(ApiStatus.ACTIVE, pageable).map(this::toResponse);
+        return apiRepository.findByStatusWithOwner(ApiStatus.ACTIVE, pageable)
+                .map(this::toSummary);
     }
 
 
@@ -83,6 +92,39 @@ public class ApiService {
                 api.getDescription(), api.getBaseUrl(), api.getRateLimitPerMinute(),
                 api.getStatus(), api.getCreatedAt(), api.getOwner().getUsername());
     }
+
+    private ApiSummaryResponse toSummary(Api api) {
+        return new ApiSummaryResponse(api.getId(), api.getName(), api.getSlug(),
+                api.getDescription(), "/gateway/" + api.getSlug(),
+                api.getRateLimitPerMinute(), api.getStatus(), api.getCreatedAt(),
+                api.getOwner().getUsername());
+    }
+
+    @Transactional(readOnly = true)
+    public ApiDetailResponse getApiDetail(Long id, User caller){
+        Api api = apiRepository.findByIdWithOwner(id)
+                .orElseThrow(() -> new ResourceNotFoundException("API NOT FOUND"));
+
+        boolean isOwner = api.getOwner().getId().equals(caller.getId());
+        if(api.getStatus() != ApiStatus.ACTIVE && !isOwner){
+            throw new ResourceNotFoundException("API not Found");
+        }
+
+        List<EndpointResponse> endpoints = apiEndpointRepository.findByApiId(id).stream()
+                .map(e -> new EndpointResponse(e.getId(), id, e.getHttpMethod(),
+                        e.getPathPattern(), e.getDescription()))
+                .toList();
+
+        String gatewayUrl = "/gateway/" + api.getSlug();
+
+        return new ApiDetailResponse(api.getId(), api.getName(), api.getSlug(),
+                api.getDescription(),
+                isOwner ? api.getBaseUrl() : null,
+                gatewayUrl,
+                api.getRateLimitPerMinute(),
+                api.getStatus(), api.getCreatedAt(), api.getOwner().getUsername(), endpoints);
+    }
+
 
 
 }
