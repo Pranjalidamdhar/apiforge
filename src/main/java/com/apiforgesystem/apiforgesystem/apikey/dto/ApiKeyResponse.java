@@ -14,5 +14,8 @@ public class ApiKeyResponse {
     private String keyPrefix;
     private ApiKeyStatus status;
     private LocalDateTime createdAt;
+    private LocalDateTime revokedAt;
     private Long subscriptionId;
+    private String apiName;
+
 }
