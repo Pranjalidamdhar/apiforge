@@ -23,4 +23,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     @Query("SELECT s FROM Subscription s JOIN FETCH s.api a JOIN FETCH a.owner WHERE s.id = :id")
     Optional<Subscription> findByIdWithApiAndOwner(@Param("id") Long id);
+
+    @Query("SELECT s FROM Subscription s JOIN FETCH s.api WHERE s.id = :id")
+    Optional<Subscription> findByIdWithApi(@Param("id") Long id);
+
 }

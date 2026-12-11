@@ -113,6 +113,10 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
+    @ExceptionHandler(KeyLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleKeyLimitExceeded(KeyLimitExceededException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), null);
+    }
 
 
 
