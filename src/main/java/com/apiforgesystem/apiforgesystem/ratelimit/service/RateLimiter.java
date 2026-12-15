@@ -1,5 +1,6 @@
 package com.apiforgesystem.apiforgesystem.ratelimit.service;
 
+import com.apiforgesystem.apiforgesystem.ratelimit.dto.RateLimitResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -15,8 +16,9 @@ public class RateLimiter {
 
     private final StringRedisTemplate redisTemplate;
 
-    public boolean isAllowed(Long subscriptionId, int limitPerMinute) {
-        long currentMinute = Instant.now().getEpochSecond() / 60;
+    public RateLimitResult check(Long subscriptionId, int limitPerMinute) {
+        long nowSeconds = Instant.now().getEpochSecond();
+        long currentMinute = nowSeconds / 60;
         String key = "rate:" + subscriptionId + ":" + currentMinute;
 
         Long count = redisTemplate.opsForValue().increment(key);
@@ -25,6 +27,11 @@ public class RateLimiter {
             redisTemplate.expire(key, KEY_TTL);
         }
 
-        return count != null && count <= limitPerMinute;
+        long used = (count == null) ? Long.MAX_VALUE : count;
+        boolean allowed = used <= limitPerMinute;
+        int remaining = (int) Math.max(0, limitPerMinute - used);
+        long retryAfter = allowed ? 0 : 60 - (nowSeconds % 60);
+
+        return new RateLimitResult(allowed, limitPerMinute, remaining, retryAfter);
     }
 }
