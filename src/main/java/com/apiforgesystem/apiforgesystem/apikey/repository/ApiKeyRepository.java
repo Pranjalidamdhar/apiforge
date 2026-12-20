@@ -23,4 +23,20 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey,Long> {
     @Query("SELECT k FROM ApiKey k JOIN FETCH k.subscription s JOIN FETCH s.api WHERE k.id = :id")
     Optional<ApiKey> findByIdWithSubscriptionAndApi(@Param("id") Long id);
 
+
+    @Query("""
+        SELECT ak
+        FROM ApiKey ak
+        JOIN FETCH ak.subscription s
+        JOIN FETCH s.api a
+        JOIN FETCH s.consumer c
+        WHERE ak.keyHash = :keyHash
+    """)
+    Optional<ApiKey> findByKeyHashWithSubscription(
+            @Param("keyHash") String keyHash
+    );
+
    }
+
+
+
