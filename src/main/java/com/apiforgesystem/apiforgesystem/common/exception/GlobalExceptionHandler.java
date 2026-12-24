@@ -135,6 +135,11 @@ public class GlobalExceptionHandler {
                 .body(body);
     }
 
+    @ExceptionHandler(GatewayException.class)
+    public ResponseEntity<ErrorResponse> handleGateway(GatewayException ex) {
+        return build(ex.getStatus(), ex.getMessage(), null);
+    }
+
 
 
 
