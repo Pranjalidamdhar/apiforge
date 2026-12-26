@@ -77,12 +77,13 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
         var api = subscription.getApi();
 
         GatewayPrincipal principal = new GatewayPrincipal(
-                subscription.getId(),
-                api.getId(),
-                api.getSlug(),
-                subscription.getConsumer().getId(),
-                api.getRateLimitPerMinute(),
-                api.getBaseUrl());
+                key.getId(),                           // apiKeyId (new)
+                subscription.getId(),                  // subscriptionId
+                api.getId(),                           // apiId
+                api.getSlug(),                         // apiSlug
+                subscription.getConsumer().getId(),    // consumerId
+                api.getRateLimitPerMinute(),           // rateLimitPerMinute
+                api.getBaseUrl());                     // baseUrl
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
