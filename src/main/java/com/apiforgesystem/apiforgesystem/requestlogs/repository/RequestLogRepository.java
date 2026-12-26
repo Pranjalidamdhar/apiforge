@@ -1,7 +1,6 @@
 package com.apiforgesystem.apiforgesystem.requestlogs.repository;
 
 
-import com.apiforgesystem.apiforgesystem.requestlogs.ApiRequestCount;
 import com.apiforgesystem.apiforgesystem.requestlogs.entity.RequestLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -33,4 +32,26 @@ public interface RequestLogRepository
 """)
     List<ApiRequestCount> getRequestCountsByApi(@Param("consumerId") Long consumerId,
                                                 @Param("since") LocalDateTime since);
+
+    @Query("""
+    SELECT COUNT(r),
+           COALESCE(SUM(CASE WHEN r.statusCode < 400 THEN 1 ELSE 0 END), 0),
+           COALESCE(SUM(CASE WHEN r.statusCode >= 400 THEN 1 ELSE 0 END), 0),
+           COALESCE(SUM(CASE WHEN r.rateLimited = true THEN 1 ELSE 0 END), 0),
+           COALESCE(AVG(r.responseTimeMs), 0.0)
+    FROM RequestLog r
+    WHERE r.apiId = :apiId AND r.createdAt >= :since
+""")
+    List<Object[]> summaryForApi(@Param("apiId") Long apiId,
+                                 @Param("since") LocalDateTime since);
+
+    @Query("""
+    SELECT r.consumerId AS consumerId, COUNT(r) AS requestCount
+    FROM RequestLog r
+    WHERE r.apiId = :apiId AND r.createdAt >= :since
+    GROUP BY r.consumerId
+    ORDER BY COUNT(r) DESC
+""")
+    List<ConsumerRequestCount> getRequestCountsByConsumer(@Param("apiId") Long apiId,
+                                                          @Param("since") LocalDateTime since);
 }

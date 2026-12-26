@@ -2,16 +2,14 @@ package com.apiforgesystem.apiforgesystem.analytics.controller;
 
 
 import com.apiforgesystem.apiforgesystem.analytics.dto.ConsumerAnalyticsResponse;
+import com.apiforgesystem.apiforgesystem.analytics.dto.OwnerAnalyticsResponse;
 import com.apiforgesystem.apiforgesystem.analytics.service.AnalyticsService;
 import com.apiforgesystem.apiforgesystem.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/analytics")
@@ -27,4 +25,14 @@ public class AnalyticsController {
             @AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(analyticsService.consumerSummary(principal.getUser(), days));
     }
+
+    @GetMapping("/owner/apis/{id}")
+    @PreAuthorize("hasRole('API_OWNER')")
+    public ResponseEntity<OwnerAnalyticsResponse> ownerAnalytics(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "7") int days,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(analyticsService.ownerSummary(id, principal.getUser(), days));
+    }
+
 }
