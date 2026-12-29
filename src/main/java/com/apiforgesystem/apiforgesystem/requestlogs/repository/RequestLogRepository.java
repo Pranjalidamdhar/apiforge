@@ -2,6 +2,7 @@ package com.apiforgesystem.apiforgesystem.requestlogs.repository;
 
 
 import com.apiforgesystem.apiforgesystem.requestlogs.entity.RequestLog;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -52,6 +53,24 @@ public interface RequestLogRepository
     GROUP BY r.consumerId
     ORDER BY COUNT(r) DESC
 """)
-    List<ConsumerRequestCount> getRequestCountsByConsumer(@Param("apiId") Long apiId,
-                                                          @Param("since") LocalDateTime since);
+    List<ConsumerRequestCount> getRequestCountsByConsumer(@Param("apiId") Long apiId, @Param("since") LocalDateTime since);
+
+    @Query("""
+    SELECT COUNT(r),
+           COALESCE(SUM(CASE WHEN r.statusCode < 400 THEN 1 ELSE 0 END), 0),
+           COALESCE(SUM(CASE WHEN r.statusCode >= 400 THEN 1 ELSE 0 END), 0),
+           COALESCE(SUM(CASE WHEN r.rateLimited = true THEN 1 ELSE 0 END), 0)
+    FROM RequestLog r
+    WHERE r.createdAt >= :since
+""")
+    List<Object[]> summaryForPlatform(@Param("since") LocalDateTime since);
+
+    @Query("""
+    SELECT r.apiId AS apiId, COUNT(r) AS requestCount
+    FROM RequestLog r
+    WHERE r.createdAt >= :since
+    GROUP BY r.apiId
+    ORDER BY COUNT(r) DESC
+""")
+    List<ApiRequestCount> getTopApis(@Param("since") LocalDateTime since, Pageable pageable);
 }

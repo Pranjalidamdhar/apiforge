@@ -2,6 +2,8 @@ package com.apiforgesystem.apiforgesystem.admin.controller;
 
 import com.apiforgesystem.apiforgesystem.admin.dto.AdminUserResponse;
 import com.apiforgesystem.apiforgesystem.admin.service.AdminService;
+import com.apiforgesystem.apiforgesystem.analytics.dto.PlatformAnalyticsResponse;
+import com.apiforgesystem.apiforgesystem.analytics.service.AnalyticsService;
 import com.apiforgesystem.apiforgesystem.security.CustomUserDetails;
 import com.apiforgesystem.apiforgesystem.user.Role;
 import com.apiforgesystem.apiforgesystem.user.UserStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AnalyticsService analyticsService;
 
     @GetMapping("/users")
     public ResponseEntity<Page<AdminUserResponse>> users(
@@ -39,4 +42,11 @@ public class AdminController {
     public ResponseEntity<AdminUserResponse> activate(@PathVariable Long id) {
         return ResponseEntity.ok(adminService.activate(id));
     }
+
+    @GetMapping("/analytics")
+    public ResponseEntity<PlatformAnalyticsResponse> analytics(
+            @RequestParam(defaultValue = "7") int days) {
+        return ResponseEntity.ok(analyticsService.platformSummary(days));
+    }
+
 }
